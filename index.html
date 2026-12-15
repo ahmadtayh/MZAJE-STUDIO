@@ -76,6 +76,10 @@ button:disabled{opacity:.5;cursor:default}
 .pi:hover{background:#3a3a3a}.pi i{width:12px;height:12px;border-radius:2px;flex:none}
 
 #app.hide{display:none}
+#app.player{grid-template-rows:1fr}
+#app.player #menu,#app.player #tool,#app.player #bottom,#app.player #st,#app.player #tabs{display:none}
+#app.player #main{grid-template-columns:1fr}
+#app.player #main>.panel{display:none}
 #ghud{position:absolute;top:10px;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;color:#fff;font:600 16px "Segoe UI",sans-serif;text-shadow:0 2px 4px #000;z-index:3;display:none;white-space:nowrap}
 #ghud .gt2{font-size:12px;font-weight:400;opacity:.9;margin-top:4px}
 #shell{position:fixed;inset:0;z-index:20;background:#1a1b1e;color:#e9e9ea;font:14px "Segoe UI",Roboto,Arial,sans-serif}
@@ -519,10 +523,11 @@ function openStudio(o){
     renderOutl();details();wires();log('New empty creation','lo')
   }else if(!loaded&&store.get('bp-studio:'+window.CUR,null)){$('#load').click()}
   loaded=true;studioOpened=true;
+  if(o.play){$('#app').classList.add('player');fs();size()}
   if(o.play&&!playing)$('#play').click();
   details()
 }
-function goHomeFromStudio(){if(playing)$('#play').click();if(DEMO){DEMO=null;blankStudio()}$('#app').classList.add('hide');$('#shell').style.display='block';goHome()}
+function goHomeFromStudio(){$('#app').classList.remove('player');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});if(playing)$('#play').click();if(DEMO){DEMO=null;blankStudio()}$('#app').classList.add('hide');$('#shell').style.display='block';goHome()}
 
 function profile(){
   const m=$('#modal');m.style.display='flex';
@@ -610,7 +615,7 @@ const DEMOS=[
 function blankStudio(){$$('.node').forEach(e=>e.remove());nodes=[];links=[];sel=null;flag=false;actors=[];selA=null;cube.ry=0;cube.s=1;cube.color='#ff8a00';cube.speed=.08;cube.jump=.28;renderOutl();details();wires()}
 function playDemo(i){
   const d=DEMOS[i];DEMO=d;
-  $('#shell').style.display='none';$('#app').classList.remove('hide');$('#who').textContent='\u{1F3AE} '+GAMES[i][0];size();
+  $('#shell').style.display='none';$('#app').classList.remove('hide');$('#who').textContent='\u{1F3AE} '+GAMES[i][0];$('#app').classList.add('player');fs();size();
   if(playing)$('#play').click();
   blankStudio();DEMO=d;
   const b=add('begin',30,30),p=add('print',270,30,{text:'Playing '+GAMES[i][0]}),k=add('key',30,150),j=add('jump',230,150);
@@ -631,7 +636,7 @@ function hud(){
   if(G.lives!=null)p.push('\u2764\uFE0F '+G.lives);
   if(G.hp!=null)p.push('\u{1F3F0} '+G.hp);
   p.push('\u23F1 '+(d.limit?Math.max(0,d.limit-G.time):G.time).toFixed(0)+'s');
-  gh.innerHTML='<div>'+p.join('  &middot;  ')+'</div><div class="gt2">'+E(G.over?G.msg+'  \u2014  R: play again \u00B7 Esc: Home':d.tip)+'</div>'
+  gh.innerHTML='<div>'+p.join('  &middot;  ')+'</div><div class="gt2">'+E(G.over?G.msg+'  \u2014  R: play again \u00B7 Esc: Home':d.tip+'  \u00B7  Esc: Home')+'</div>'
 }
 function endGame(win,m){G.over=1;G.msg=(win?'\u{1F389} You win! ':'\u{1F480} ')+m;log(G.msg,win?'lo':'le')}
 function die(){
@@ -679,7 +684,9 @@ window.GSTEP=()=>{
   hud();return true
 };
 $('#play').addEventListener('click',()=>{if(playing&&DEMO)startGame();else{G=null;gh.style.display='none'}});
-addEventListener('keydown',e=>{if(e.key==='Escape'&&DEMO&&!$('#app').classList.contains('hide'))goHomeFromStudio()});
+const fs=()=>{try{document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#app').classList.contains('player'))goHomeFromStudio()});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&$('#app').classList.contains('player'))goHomeFromStudio()});
 
 setMode('login');
 const sk=store.get('bs-session',null);
